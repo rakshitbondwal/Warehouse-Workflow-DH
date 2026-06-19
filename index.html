@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Divine Hindu — Warehouse Dashboard</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js" defer></script>
+</head>
+<body>
+
+  <div id="toast-container"></div>
+
+  <div id="notif-banner" class="notif-banner hidden">
+    <span id="notif-banner-text"></span>
+    <button onclick="document.getElementById('notif-banner').classList.add('hidden')">✕</button>
+  </div>
+
+  <header>
+    <div class="logo">Divine Hindu <span>/ Warehouse Ops</span></div>
+    <nav id="nav">
+      <a href="#" class="active" data-section="overview">Overview</a>
+      <a href="#" data-section="inbound">Inbound</a>
+      <a href="#" data-section="workflow">Workflow</a>
+      <a href="#" data-section="dispatch">Dispatch</a>
+      <a href="#" data-section="inventory">Inventory</a>
+      <a href="#" data-section="reports">Reports</a>
+      <a href="#" data-section="tools">Tools & Plan</a>
+    </nav>
+    <div class="header-right">
+      <button id="notif-toggle" class="notif-btn" title="Alerts">
+        Alerts <span id="notif-count" class="notif-badge">3</span>
+      </button>
+      <span class="live-dot"></span> Live · June 2025
+    </div>
+  </header>
+
+  <div id="notif-panel" class="notif-panel hidden">
+    <div class="notif-panel-header">
+      <strong>Alerts</strong>
+      <button onclick="clearAllAlerts()">Clear all</button>
+    </div>
+    <div id="notif-list"></div>
+  </div>
+
+  <main>
+
+    <section id="overview" class="active">
+      <div class="page-title">Operations Overview</div>
+      <div class="page-sub">Today's warehouse health — Divine Hindu D2C Fulfillment Center</div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">Orders Today</div><div class="metric-value" id="overview-orders-count">284</div><div class="metric-delta up">↑ 12% vs yesterday</div></div>
+        <div class="metric"><div class="metric-label">Dispatched</div><div class="metric-value" id="overview-dispatched-count">231</div><div class="metric-delta up" id="overview-dispatch-rate-delta">↑ 81.3% dispatch rate</div></div>
+        <div class="metric"><div class="metric-label">Pending Pick</div><div class="metric-value" id="overview-pending-count">38</div><div class="metric-delta neutral">In progress</div></div>
+        <div class="metric"><div class="metric-label">Stock Alerts</div><div class="metric-value" id="overview-alerts-count">7</div><div class="metric-delta down">3 critical SKUs</div></div>
+        <div class="metric"><div class="metric-label">Return Issues</div><div class="metric-value">4</div><div class="metric-delta neutral">Pending review</div></div>
+        <div class="metric"><div class="metric-label">Avg Pack Time</div><div class="metric-value">4.2m</div><div class="metric-delta up">↓ Target 5m</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">Order Status Breakdown</div><div class="chart-wrap"><canvas id="statusChart" role="img" aria-label="Order status doughnut">Dispatched 231, Packing 38, Picking 15.</canvas></div></div>
+        <div class="card"><div class="card-title">Daily Dispatch Trend <span class="badge badge-orange">Last 7 Days</span></div><div class="chart-wrap"><canvas id="trendChart" role="img" aria-label="Dispatch trend bar chart">Mon–Sun volumes.</canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Warehouse Zone Utilization</div>
+        <div class="zones">
+          <div class="zone-row"><span>Zone A — Fast Movers (Saffron & Brass)</span><span class="zone-pct" id="zone-a-pct">78%</span><div class="progress-bar"><div class="progress-fill" id="zone-a-fill" style="width:78%"></div></div></div>
+          <div class="zone-row"><span>Zone B — Mid Movers (Incense & Oils)</span><span class="zone-pct" id="zone-b-pct">54%</span><div class="progress-bar"><div class="progress-fill green" id="zone-b-fill" style="width:54%"></div></div></div>
+          <div class="zone-row"><span>Zone C — Slow / Fragile (Idols & Malas)</span><span class="zone-pct" id="zone-c-pct">31%</span><div class="progress-bar"><div class="progress-fill green" id="zone-c-fill" style="width:31%"></div></div></div>
+          <div class="zone-row"><span>Zone D — Dispatch Staging</span><span class="zone-pct">89%</span><div class="progress-bar"><div class="progress-fill amber" style="width:89%"></div></div></div>
+          <div class="zone-row"><span>Zone E — Returns & Quality Control Hold (Quarantine)</span><span class="zone-pct" id="zone-e-pct">22%</span><div class="progress-bar"><div class="progress-fill green" id="zone-e-fill" style="width:22%"></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="inbound">
+      <div class="page-title">Inbound — Stock Receiving & Quality Control</div>
+      <div class="page-sub">Track incoming shipments, quantity verification, and quality checks</div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">Shipments Today</div><div class="metric-value" id="inbound-grn-count">5</div></div>
+        <div class="metric"><div class="metric-label">Units Received</div><div class="metric-value" id="inbound-units-count">1,420</div></div>
+        <div class="metric"><div class="metric-label">Quality Control Pass Rate</div><div class="metric-value" id="inbound-qc-rate">96.4%</div><div class="metric-delta up">↑ Target 95%</div></div>
+        <div class="metric"><div class="metric-label">Items Rejected</div><div class="metric-value" id="inbound-rejected-count">51</div><div class="metric-delta down">Damage / mismatch</div></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-title">Inbound Shipments — Today</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Receipt #</th><th>Supplier</th><th>Expected</th><th>Received</th><th>Quality Status</th><th>Variance</th></tr></thead>
+              <tbody id="inbound-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Quality Control Receiving & Labeling Station</div>
+          <div id="qc-station" class="simulator-panel">
+            <div class="empty-state">Select a "Quality Control Pending" shipment from the shipments list to start the inbound workflow.</div>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Receiving Standard Operating Procedure</div>
+          <ul class="checklist">
+            <li><span class="check-icon">✓</span>Verify supplier invoice vs Purchase Order number before unloading</li>
+            <li><span class="check-icon">✓</span>Count total cartons / units on dock</li>
+            <li><span class="check-icon">✓</span>Scan / enter SKU codes into Warehouse Management System</li>
+            <li><span class="check-icon">✓</span>Physical Quality Control — damage, breakage, label mismatch</li>
+            <li><span class="check-icon">✓</span>Raise Goods Received Note with actual received quantity</li>
+            <li><span class="check-icon">✓</span>Apply warehouse barcode label on every unit</li>
+            <li><span class="check-icon">✓</span>Move to correct zone based on SKU velocity</li>
+            <li><span class="check-icon">✓</span>Update stock count in system — live sync</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-title">Quality Control Rejection Handling</div>
+          <ul class="checklist">
+            <li><span class="check-icon warn">!</span>Photograph rejected items immediately</li>
+            <li><span class="check-icon warn">!</span>Log rejection reason: damage / short / wrong item</li>
+            <li><span class="check-icon info">→</span>Move to Zone E (Quality Control Hold area)</li>
+            <li><span class="check-icon info">→</span>Raise debit note to supplier within 24 hrs</li>
+            <li><span class="check-icon info">→</span>Mark stock as "Hold" — not available for picking</li>
+            <li><span class="check-icon">✓</span>Resolve within 3 working days; update Goods Received Note</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <div class="page-title">End-to-End Warehouse Workflow</div>
+      <div class="page-sub">Receiving → Quality Control → Storage → Picking → Packing → Verification → Dispatch</div>
+      <div class="card"><div class="workflow" id="workflow-steps"></div></div>
+    </section>
+
+    <section id="dispatch">
+      <div class="page-title">Dispatch Tracker</div>
+      <div class="page-sub">Real-time view of today's outbound orders</div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">Ready to Ship</div><div class="metric-value" id="dispatch-ready-count">46</div></div>
+        <div class="metric"><div class="metric-label">In Packing</div><div class="metric-value" id="dispatch-packing-count">38</div></div>
+        <div class="metric"><div class="metric-label">Courier Handover</div><div class="metric-value" id="dispatch-pending-handover-count">15</div></div>
+        <div class="metric"><div class="metric-label">Dispatched Today</div><div class="metric-value" id="dispatch-dispatched-count">231</div><div class="metric-delta up" id="dispatch-rate-delta">↑ 81%</div></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-title">Live Order Queue <span id="dispatch-queue-count" class="badge badge-orange">10 of 284</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Order ID</th><th>Product</th><th>Qty</th><th>Courier</th><th>Status</th></tr></thead>
+              <tbody id="dispatch-table"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Pick, Pack & Verification Station</div>
+          <div id="fulfillment-station" class="simulator-panel">
+            <div class="empty-state">Select a "Pending Pick" or "Packing" order from the queue to start the workstation simulation.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="inventory">
+      <div class="page-title">Inventory Management</div>
+      <div class="page-sub">Live stock levels, reorder alerts, and SKU health</div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">Total SKUs</div><div class="metric-value" id="inventory-skus-count">342</div></div>
+        <div class="metric"><div class="metric-label">Low Stock</div><div class="metric-value" id="inventory-low-count">7</div><div class="metric-delta down">Below reorder level</div></div>
+        <div class="metric"><div class="metric-label">Out of Stock</div><div class="metric-value" id="inventory-oos-count">3</div><div class="metric-delta down">Orders paused</div></div>
+        <div class="metric"><div class="metric-label">Inventory Value</div><div class="metric-value" id="inventory-value">₹8.4L</div><div class="metric-delta up">↑ 6% this month</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">SKU Health — Top Products</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>SKU</th><th>Product</th><th>Zone</th><th>Stock</th><th>Reorder At</th><th>Daily Velocity</th><th>Days Left</th><th>Status</th></tr></thead>
+            <tbody id="inventory-table"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Visual Warehouse Storage Map (Zoning Grid)</div>
+        <div class="page-sub" style="margin-bottom: 12px">Visual layout of racks. Click bins to inspect SKU details or record manual inventory audits.</div>
+        <div class="warehouse-layout-container">
+          <div class="zone-legends" style="margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px;">
+            <span style="display: flex; align-items: center; gap: 6px;"><span class="legend-box" style="width: 14px; height: 14px; display: inline-block; border-radius: 3px; background-color: var(--accent-light); border: 1px solid var(--accent)"></span> Zone A (Fast Movers)</span>
+            <span style="display: flex; align-items: center; gap: 6px;"><span class="legend-box" style="width: 14px; height: 14px; display: inline-block; border-radius: 3px; background-color: var(--blue-light); border: 1px solid var(--blue)"></span> Zone B (Mid Movers)</span>
+            <span style="display: flex; align-items: center; gap: 6px;"><span class="legend-box" style="width: 14px; height: 14px; display: inline-block; border-radius: 3px; background-color: var(--green-light); border: 1px solid var(--green)"></span> Zone C (Slow Movers)</span>
+            <span style="display: flex; align-items: center; gap: 6px;"><span class="legend-box" style="width: 14px; height: 14px; display: inline-block; border-radius: 3px; background-color: var(--red-light); border: 1px solid var(--red)"></span> Out of Stock / Low Stock</span>
+          </div>
+          <div id="visual-warehouse-grid" class="warehouse-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="reports">
+      <div class="page-title">Daily Reports & Analytics</div>
+      <div class="page-sub">End-of-day summaries and performance tracking</div>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="eod">End of Day Summary</button>
+        <button class="tab-btn" data-tab="picker">Picker Performance</button>
+        <button class="tab-btn" data-tab="errors">Error Log</button>
+      </div>
+      <div id="tab-eod" class="tab-panel active">
+        <div class="metrics">
+          <div class="metric"><div class="metric-label">Orders Received</div><div class="metric-value">284</div></div>
+          <div class="metric"><div class="metric-label">Dispatched</div><div class="metric-value">231</div><div class="metric-delta up">81.3%</div></div>
+          <div class="metric"><div class="metric-label">Carry Forward</div><div class="metric-value">53</div></div>
+          <div class="metric"><div class="metric-label">GRNs Processed</div><div class="metric-value">6</div></div>
+          <div class="metric"><div class="metric-label">Error Rate</div><div class="metric-value">0.9%</div><div class="metric-delta up">↓ Target &lt;1%</div></div>
+          <div class="metric"><div class="metric-label">Avg Pack Time</div><div class="metric-value">4.2m</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-title">Dispatch Rate — Last 7 Days</div><div class="chart-wrap"><canvas id="dispatchRateChart" role="img" aria-label="Dispatch rate line chart">79–85% range.</canvas></div></div>
+          <div class="card"><div class="card-title">Category-wise Dispatch</div><div class="chart-wrap" style="height:260px"><canvas id="categoryChart" role="img" aria-label="Category dispatch bar chart">Incense leads at 74.</canvas></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">End of Day Report Format</div>
+          <pre class="eod-report">DIVINE HINDU — DAILY WAREHOUSE REPORT
+Date: June 19, 2025  |  Ops Team  |  7:00 PM
+
+ORDERS
+  Total received:   284
+  Dispatched:       231  (81.3%)
+  Carry forward:    53
+
+INBOUND
+  Goods Received Notes processed:   6
+  Units received:   1,420
+  Quality Control rejections:    51 units (Vrindavan Idols) — debit note raised
+
+STOCK ALERTS
+  Critical: Brass Diya Set, Pooja Thali XL, Incense Premium Pack
+  Out of Stock:      Rudraksha Mala, Lakshmi Frame, Saraswati Idol
+
+ISSUES TODAY
+  Wrong label on #DH-18198 — caught at verification ✓
+  GRN-0843 partial rejection — supplier follow-up initiated
+
+TOMORROW
+  Priority dispatch 53 carry-forward orders by 12 PM
+  Raise Purchase Order for 3 critical SKUs
+  Courier: Shiprocket 4 PM, Delhivery 5 PM</pre>
+        </div>
+      </div>
+      <div id="tab-picker" class="tab-panel">
+        <div class="card">
+          <div class="card-title">Picker Productivity — Today</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Staff</th><th>Orders Picked</th><th>Avg Time</th><th>Errors</th><th>Shift</th><th>Rating</th></tr></thead>
+              <tbody>
+                <tr><td>Raju K.</td><td>68</td><td>3.8 min</td><td>0</td><td>Morning</td><td><span class="badge badge-green">Excellent</span></td></tr>
+                <tr><td>Priya S.</td><td>54</td><td>4.4 min</td><td>1</td><td>Morning</td><td><span class="badge badge-green">Good</span></td></tr>
+                <tr><td>Mohan T.</td><td>61</td><td>4.1 min</td><td>0</td><td>Afternoon</td><td><span class="badge badge-green">Excellent</span></td></tr>
+                <tr><td>Anita R.</td><td>48</td><td>5.0 min</td><td>2</td><td>Afternoon</td><td><span class="badge badge-amber">Average</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div id="tab-errors" class="tab-panel">
+        <div class="card">
+          <div class="card-title">Error & Issue Log — Last 7 Days</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Order / GRN</th><th>Error Type</th><th>Detected At</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>Jun 19</td><td>#DH-18198</td><td>Wrong shipping label</td><td>Verification</td><td><span class="badge badge-green">Fixed</span></td></tr>
+                <tr><td>Jun 19</td><td>GRN-0843</td><td>Supplier short delivery (51 units)</td><td>Gate-In Entry</td><td><span class="badge badge-amber">Debit Note Raised</span></td></tr>
+                <tr><td>Jun 18</td><td>#DH-18041</td><td>Missing invoice inside box</td><td>Customer complaint</td><td><span class="badge badge-green">Resolved</span></td></tr>
+                <tr><td>Jun 17</td><td>#DH-17882</td><td>Wrong item dispatched</td><td>Post-dispatch</td><td><span class="badge badge-red">Replacement Sent</span></td></tr>
+                <tr><td>Jun 16</td><td>Physical Count</td><td>System vs physical mismatch (-4 DH-001)</td><td>End of Day Count</td><td><span class="badge badge-green">Adjusted</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tools">
+      <div class="page-title">Tools, Implementation & Scale Plan</div>
+      <div class="page-sub">Recommended stack, rollout phases, and how to keep it simple and scalable</div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">Recommended Tool Stack</div>
+        <div class="tools-grid" id="tools-grid"></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <div class="card-title">3-Phase Rollout</div>
+          <div class="workflow" id="rollout-steps"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Challenges & Solutions</div>
+          <div id="challenges"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Simple · Sorted · Scalable</div>
+        <div class="sss-grid">
+          <div class="sss-card accent"><strong>Simple</strong><p>One system (Zoho). One barcode per item. One daily report. Everyone knows exactly what to do at each stage.</p></div>
+          <div class="sss-card blue"><strong>Sorted</strong><p>ABC zone layout. Bin location codes on every shelf. Pick list sorted by bin to eliminate backtracking.</p></div>
+          <div class="sss-card green"><strong>Scalable</strong><p>Zoho grows with volume. API connects to new couriers easily. Add more pickers without changing the process.</p></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="js/data.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
